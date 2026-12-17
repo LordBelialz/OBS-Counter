@@ -54,8 +54,8 @@
 <body>
   <div id="counter" role="status" aria-live="polite">
     <img id="icon" alt="" hidden>
-    <span id="label">Deaths:</span>
-    <span id="value">000</span>
+    <span id="label"></span>
+    <span id="value"></span>
   </div>
   <script>
     (() => {
@@ -64,7 +64,7 @@
       const label = document.getElementById('label');
       const value = document.getElementById('value');
       const icon = document.getElementById('icon');
-      let lastConfig = '', lastIcon = '', seq = 0;
+      let lastConfig = '', lastIcon = '';
       const clamp = (n, fallback, min, max) => Number.isFinite(Number(n)) ? Math.min(max, Math.max(min, Number(n))) : fallback;
       function styleText(el, s = {}, defaults) {
         el.style.fontFamily = `${s.font || defaults.font}, sans-serif`;
@@ -72,10 +72,7 @@
         el.style.color = s.color || defaults.color;
         el.style.fontWeight = s.weight || defaults.weight;
       }
-      function render() {
-        const state = window.counterState;
-        if (!state || !state.config) return;
-        const c = state.config;
+      function render(count, c) {
         const signature = JSON.stringify(c);
         if (signature !== lastConfig) {
           lastConfig = signature;
@@ -99,17 +96,32 @@
             else icon.removeAttribute('src');
           }
         }
-        value.textContent = String(Math.max(0, Math.floor(Number(state.count) || 0)))
+        value.textContent = String(Math.max(0, Math.floor(Number(count) || 0)))
           .padStart(Math.floor(clamp(c.counterLength, 3, 1, 12)), '0');
       }
       icon.addEventListener('load', () => { icon.hidden = false; });
       icon.addEventListener('error', () => { icon.hidden = true; });
-      function poll() {
-        const script = document.createElement('script');
-        script.src = `state.js?v=${Date.now()}-${++seq}`;
-        script.onload = () => { script.remove(); render(); setTimeout(poll, 250); };
-        script.onerror = () => { script.remove(); setTimeout(poll, 1000); };
-        document.head.appendChild(script);
+      async function readText(path) {
+        const response = await fetch(`${path}?v=${Date.now()}`, { cache: 'no-store' });
+        if (!response.ok) throw new Error(`${path}: HTTP ${response.status}`);
+        return response.text();
+      }
+      async function poll() {
+        try {
+          const [configText, pointerText] = await Promise.all([
+            readText('counter.json'),
+            readText('Counter.active')
+          ]);
+          const c = JSON.parse(configText);
+          const countFile = pointerText.trim();
+          if (!countFile || !/^[^<>:"/\\|?*\r\n]+\.count$/i.test(countFile))
+            throw new Error('Counter.active contains an invalid counter filename');
+          const countText = await readText(countFile);
+          render(countText.trim(), c);
+        } catch (error) {
+          console.error(error);
+        }
+        setTimeout(poll, 250);
       }
       poll();
     })();

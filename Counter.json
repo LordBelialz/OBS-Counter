@@ -2,7 +2,7 @@
   "title": "Deaths",
   "counterLength": 3,
   "singleLine": true,
-  "icon": "poorbeli.png",
+  "icon": "Counter.png",
   "iconSize": 48,
   "iconCircular": true,
   "gap": 12,
