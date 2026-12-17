@@ -15,6 +15,8 @@ Requires AutoHotkey v2 on Windows and OBS Studio.
    horizontal/stacked layout, icon, fonts, sizes, colors and hotkeys.
    Right-click the tray icon and select Reload configuration after editing.
    Refresh the OBS browser source if you replace an icon with the same name.
+   Set "iconCircular" to true to clip the icon to a circle, or false for the
+   normal rectangular icon frame.
 
 The current number is saved in count.txt. state.js is automatically generated
 by the script; do not edit it. Reset is disabled as a hotkey by default to avoid

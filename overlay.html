@@ -88,6 +88,9 @@
           styleText(value, c.counterStyle, { font: 'Bahnschrift', size: 48, color: '#e44747', weight: 700 });
           const size = clamp(c.iconSize, 48, 8, 512);
           icon.style.width = icon.style.height = `${size}px`;
+          const circular = c.iconCircular === true;
+          icon.style.borderRadius = circular ? '50%' : '0';
+          icon.style.objectFit = circular ? 'cover' : 'contain';
           const nextIcon = typeof c.icon === 'string' ? c.icon.trim() : '';
           if (nextIcon !== lastIcon) {
             lastIcon = nextIcon;

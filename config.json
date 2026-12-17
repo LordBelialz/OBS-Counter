@@ -4,6 +4,7 @@
   "singleLine": true,
   "icon": "poorbeli.png",
   "iconSize": 48,
+  "iconCircular": true,
   "gap": 12,
   "separator": ":",
   "titleStyle": {
