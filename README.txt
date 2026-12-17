@@ -1,3 +1,5 @@
+I stream sometimes and I am an admitted horrible souls-like player. I wanted to place a death counter on OBS so I wrote a small autohotkey script to do this.
+
 OBS Universal Counter v0.2 installation instructions:
 
 Required: AutoHotKey v2.0+ (I'm using 2.0.33 as of 2026/12/17)
