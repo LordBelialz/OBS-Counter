@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <title>Universal OBS Counter</title>
+  <style>
+    html,
+    body {
+      margin: 0;
+      background: transparent;
+      overflow: hidden;
+    }
+
+    body {
+      padding: 12px;
+      box-sizing: border-box;
+    }
+
+    #counter {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      white-space: nowrap;
+      line-height: 1.15;
+    }
+
+    #counter.stacked {
+      flex-direction: column;
+    }
+
+    #label {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35em;
+    }
+
+    #icon {
+      object-fit: contain;
+      flex: none;
+    }
+
+    #icon[hidden] {
+      display: none;
+    }
+
+    #value {
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+
+<body>
+  <div id="counter" role="status" aria-live="polite">
+    <img id="icon" alt="" hidden>
+    <span id="label">Deaths:</span>
+    <span id="value">000</span>
+  </div>
+  <script>
+    (() => {
+      'use strict';
+      const root = document.getElementById('counter');
+      const label = document.getElementById('label');
+      const value = document.getElementById('value');
+      const icon = document.getElementById('icon');
+      let lastConfig = '', lastIcon = '', seq = 0;
+      const clamp = (n, fallback, min, max) => Number.isFinite(Number(n)) ? Math.min(max, Math.max(min, Number(n))) : fallback;
+      function styleText(el, s = {}, defaults) {
+        el.style.fontFamily = `${s.font || defaults.font}, sans-serif`;
+        el.style.fontSize = `${clamp(s.size, defaults.size, 8, 240)}px`;
+        el.style.color = s.color || defaults.color;
+        el.style.fontWeight = s.weight || defaults.weight;
+      }
+      function render() {
+        const state = window.counterState;
+        if (!state || !state.config) return;
+        const c = state.config;
+        const signature = JSON.stringify(c);
+        if (signature !== lastConfig) {
+          lastConfig = signature;
+          const inline = c.singleLine !== false;
+          root.classList.toggle('stacked', !inline);
+          root.style.gap = `${clamp(c.gap, 12, 0, 100)}px`;
+          root.style.textShadow = c.textShadow || 'none';
+          label.textContent = String(c.title ?? 'Deaths') + (inline ? String(c.separator ?? ':') : '');
+          styleText(label, c.titleStyle, { font: 'Bahnschrift', size: 32, color: '#fff', weight: 600 });
+          styleText(value, c.counterStyle, { font: 'Bahnschrift', size: 48, color: '#e44747', weight: 700 });
+          const size = clamp(c.iconSize, 48, 8, 512);
+          icon.style.width = icon.style.height = `${size}px`;
+          const nextIcon = typeof c.icon === 'string' ? c.icon.trim() : '';
+          if (nextIcon !== lastIcon) {
+            lastIcon = nextIcon;
+            icon.hidden = true;
+            if (nextIcon && !/^(?:[a-z]+:|\/\/)/i.test(nextIcon)) icon.src = nextIcon;
+            else icon.removeAttribute('src');
+          }
+        }
+        value.textContent = String(Math.max(0, Math.floor(Number(state.count) || 0)))
+          .padStart(Math.floor(clamp(c.counterLength, 3, 1, 12)), '0');
+      }
+      icon.addEventListener('load', () => { icon.hidden = false; });
+      icon.addEventListener('error', () => { icon.hidden = true; });
+      function poll() {
+        const script = document.createElement('script');
+        script.src = `state.js?v=${Date.now()}-${++seq}`;
+        script.onload = () => { script.remove(); render(); setTimeout(poll, 250); };
+        script.onerror = () => { script.remove(); setTimeout(poll, 1000); };
+        document.head.appendChild(script);
+      }
+      poll();
+    })();
+  </script>
+</body>
+
+</html>
